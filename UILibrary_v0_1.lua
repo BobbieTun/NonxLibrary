@@ -3882,7 +3882,7 @@ function ModernUI:_buildSectionAPI(itemsContainer)
 					end
 				end)
 			end)
-		end
+		end)
 
 		cpObj.Get = function() return color, alpha end
 		cpObj.Set = function(x, y, z)
