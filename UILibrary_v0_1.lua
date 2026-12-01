@@ -897,6 +897,7 @@ function ModernUI.new(options)
 		Font = Enum.Font.GothamBold,
 		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 9,
 		Parent = self.Header,
 	})
@@ -911,6 +912,7 @@ function ModernUI.new(options)
 		Font = Enum.Font.Gotham,
 		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 9,
 		Parent = self.Header,
 	})
@@ -958,7 +960,7 @@ function ModernUI.new(options)
 		return b
 	end
 
-	makeChromeBtn("-", self.Theme.ElementHover, function()
+	self._minimizeBtn = makeChromeBtn("-", self.Theme.ElementHover, function()
 		self:SetMinimized(not self.Minimized)
 	end)
 	makeChromeBtn("x", self.Theme.Danger, function()
@@ -1271,6 +1273,11 @@ function ModernUI:SetMinimized(state)
 		self:_closePopup()
 		self.ContentArea.Visible = false
 		self.Sidebar.Visible = false
+		self._wasSubDropVisible = self.SubTabDropdownBtn.Visible
+		self.SubTabDropdownBtn.Visible = false
+		self.HeaderTitle.Size = UDim2.new(1, -104, 0, 20)
+		self.HeaderSubtitle.Size = UDim2.new(1, -104, 0, 16)
+		if self._minimizeBtn then self._minimizeBtn.Text = "+" end
 		self.Header.Position = UDim2.new(0, 0, 0, 0)
 		self.Header.Size = UDim2.new(1, 0, 0, 60)
 		tween(self.WindowRoot, 0.3, { Size = UDim2.new(0, 320, 0, 60) })
@@ -1278,11 +1285,18 @@ function ModernUI:SetMinimized(state)
 		local sw = (self.SidebarStyle == "Compact") and 64 or 196
 		self.Header.Position = UDim2.new(0, sw, 0, 0)
 		self.Header.Size = UDim2.new(1, -sw, 0, 60)
+		self.HeaderTitle.Size = UDim2.new(0.55, 0, 0, 20)
+		self.HeaderSubtitle.Size = UDim2.new(0.55, 0, 0, 16)
+		if self._minimizeBtn then self._minimizeBtn.Text = "-" end
 		tween(self.WindowRoot, 0.32, { Size = self._windowSize })
 		task.delay(0.12, function()
 			if not self.Minimized then
 				self.Sidebar.Visible = true
 				self.ContentArea.Visible = true
+				if self._wasSubDropVisible ~= nil then
+					self.SubTabDropdownBtn.Visible = self._wasSubDropVisible
+					self._wasSubDropVisible = nil
+				end
 			end
 		end)
 	end
@@ -1950,8 +1964,7 @@ function ModernUI:CreateKeybindList(titleText)
 	local panel = create("Frame", {
 		Name = "KeybindList",
 		Position = UDim2.new(0, 20, 0.5, -90),
-		Size = UDim2.new(0, 254, 0, 44),
-		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.new(0, 254, 0, 64),
 		BackgroundColor3 = self.Theme.Background,
 		BackgroundTransparency = self.Transparency.Window,
 		ZIndex = 15,
@@ -2049,8 +2062,7 @@ function ModernUI:CreateKeybindList(titleText)
 
 	local list = create("Frame", {
 		Position = UDim2.new(0, 0, 0, 54),
-		Size = UDim2.new(1, 0, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.new(1, 0, 0, 10),
 		BackgroundTransparency = 1,
 		ZIndex = 16,
 		Parent = panel,
@@ -2062,6 +2074,7 @@ function ModernUI:CreateKeybindList(titleText)
 	makeDraggable(header, panel, self._track, function()
 		return not pinned
 	end)
+	self._keybindPanel = panel
 	self._keybindListContainer = list
 
 	self.KeybindList = {
@@ -2081,8 +2094,10 @@ function ModernUI:_refreshKeybindList()
 			child:Destroy()
 		end
 	end
+	local rowCount = 0
 	for _, kb in ipairs(self.Keybinds) do
 		if kb.Key then
+			rowCount += 1
 			create("Frame", {
 				Size = UDim2.new(1, 0, 0, 22),
 				BackgroundTransparency = 1,
@@ -2123,6 +2138,11 @@ function ModernUI:_refreshKeybindList()
 				}),
 			})
 		end
+	end
+	if self._keybindPanel then
+		local listH = (rowCount > 0) and (rowCount * 26 + 6) or 10
+		self._keybindListContainer.Size = UDim2.new(1, 0, 0, listH)
+		self._keybindPanel.Size = UDim2.new(0, 254, 0, 54 + listH)
 	end
 end
 
@@ -4223,11 +4243,15 @@ function ModernUI:CreateTab(name, iconText, layoutOrder)
 	local function updateHeaderForTab()
 		if #tab.SubTabs > 0 and tab._ActiveSubTab then
 			self.HeaderTitle.Text = name .. "  /  " .. tab._ActiveSubTab.Name
-			self.SubTabDropdownBtn.Visible = true
+			self.SubTabDropdownBtn.Visible = not self.Minimized
+			if self.Minimized then
+				self._wasSubDropVisible = true
+			end
 			self.SubTabDropdownText.Text = tab._ActiveSubTab.Name
 		else
 			self.HeaderTitle.Text = name
 			self.SubTabDropdownBtn.Visible = false
+			self._wasSubDropVisible = false
 		end
 	end
 
