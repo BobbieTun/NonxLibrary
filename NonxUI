@@ -421,6 +421,7 @@ function NonxUI.new(options)
 		Shadow = 1,
 	}
 	self.UIScale = options.Scale or 1
+	self.AutoScale = options.AutoScale ~= false
 	self.Tabs = {}
 	self.ActiveTab = nil
 	self.Options = {}
@@ -529,7 +530,7 @@ function NonxUI.new(options)
 		Parent = self.ScreenGui,
 	})
 	self._windowScale = create("UIScale", {
-		Scale = self.Visible and self.UIScale or (self.UIScale * 0.94),
+		Scale = self.Visible and (self.UIScale * self:_getAutoScale()) or (self.UIScale * self:_getAutoScale() * 0.94),
 		Parent = self.WindowRoot,
 	})
 	addSoftShadow(self.WindowRoot, 14, self._shadowLayers)
@@ -977,6 +978,13 @@ function NonxUI.new(options)
 		self:BuildSettingsTab("Settings")
 	end
 
+	-- Auto-scale on viewport resize
+	if workspace.CurrentCamera then
+		track(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+			self:_updateWindowScale()
+		end))
+	end
+
 	return self
 end
 
@@ -1184,11 +1192,31 @@ function NonxUI:SetBlur(enabled)
 	end
 end
 
+function NonxUI:_getAutoScale()
+	if not self.AutoScale then
+		return 1
+	end
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	local w = (self._windowSize and self._windowSize.X.Offset) or 820
+	local h = (self._windowSize and self._windowSize.Y.Offset) or 540
+	return math.clamp(math.min((vp.X - 48) / w, (vp.Y - 48) / h), 0.55, 1)
+end
+
+function NonxUI:_updateWindowScale()
+	if self.Visible and self._windowScale then
+		tween(self._windowScale, 0.2, { Scale = self.UIScale * self:_getAutoScale() })
+	end
+end
+
 function NonxUI:SetScale(scale)
 	self.UIScale = math.clamp(tonumber(scale) or 1, 0.65, 1.4)
-	if self.Visible and self._windowScale then
-		tween(self._windowScale, 0.2, { Scale = self.UIScale })
-	end
+	self:_updateWindowScale()
+end
+
+function NonxUI:SetAutoScale(enabled)
+	self.AutoScale = enabled == true
+	self:_updateWindowScale()
 end
 
 function NonxUI:_applyTransparency()
@@ -1320,12 +1348,14 @@ function NonxUI:Toggle(forceState)
 
 	if self.Visible then
 		self.WindowRoot.Visible = true
-		self._windowScale.Scale = self.UIScale * 0.94
-		tween(self._windowScale, 0.28, { Scale = self.UIScale }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		local targetScale = self.UIScale * self:_getAutoScale()
+		self._windowScale.Scale = targetScale * 0.94
+		tween(self._windowScale, 0.28, { Scale = targetScale }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 		if self._blur then tween(self._blur, 0.28, { Size = 14 }) end
 	else
 		self:_closePopup()
-		tween(self._windowScale, 0.2, { Scale = self.UIScale * 0.94 }, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+		local targetScale = self.UIScale * self:_getAutoScale()
+		tween(self._windowScale, 0.2, { Scale = targetScale * 0.94 }, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 		if self._blur then tween(self._blur, 0.2, { Size = 0 }) end
 		task.delay(0.2, function()
 			if not self.Visible and self.WindowRoot.Parent then
@@ -3139,10 +3169,10 @@ function NonxUI:CreateTab(name, iconText, layoutOrder)
 			ZIndex = 8,
 			Parent = self.ContentArea,
 		}, {
-			create("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14), PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }),
+			create("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14) }),
 		})
 
-		local cols = create("Frame", { Name = "Columns", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 8, Parent = page }, {
+		local cols = create("Frame", { Name = "Columns", Position = UDim2.new(0, 14, 0, 0), Size = UDim2.new(1, -30, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 8, Parent = page }, {
 			create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 14) }),
 		})
 		local leftCol = create("Frame", { Name = "Left", LayoutOrder = 1, Size = UDim2.new(0.5, -7, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 8, Parent = cols }, {
@@ -3590,6 +3620,7 @@ function NonxUI:BuildSettingsTab(tabName)
 	secTransSlider = transSec:AddSlider({ Name = "Bento Card Transparency", Min = 0, Max = 0.75, Increment = 0.02, Default = self.Transparency.Section, Callback = function(v) self:SetTransparency("Section", v) end })
 	transSec:AddSlider({ Name = "Border Transparency", Min = 0, Max = 1, Increment = 0.05, Default = self.Transparency.Stroke, Callback = function(v) self:SetTransparency("Stroke", v) end })
 	transSec:AddSlider({ Name = "Shadow Strength", Min = 0, Max = 1, Increment = 0.05, Default = self.Transparency.Shadow, Callback = function(v) self:SetTransparency("Shadow", v) end })
+	transSec:AddToggle({ Name = "Auto-Scale to Screen", Description = "Fit window automatically on smaller screens", Default = self.AutoScale, Callback = function(v) self:SetAutoScale(v) end })
 	transSec:AddSlider({ Name = "UI Scale", Min = 0.75, Max = 1.25, Increment = 0.05, Default = self.UIScale, Suffix = "x", Callback = function(v) self:SetScale(v) end })
 
 	hudSec:AddKeybind({ Name = "Toggle Menu Key", Default = self.ToggleKey, Callback = function() self:Toggle() end })
