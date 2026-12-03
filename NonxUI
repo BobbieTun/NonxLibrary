@@ -2600,7 +2600,7 @@ function NonxUI:_buildSectionAPI(itemsContainer, contextCategory, onSelectContex
 		lib:_bindTheme(titleLbl, "TextColor3", "SubText")
 		lib:_bindTheme(valBox, "TextColor3", "Text")
 
-		local trackBtn = create("TextButton", { Position = UDim2.new(0, 0, 0, 25), Size = UDim2.new(1, 0, 0, 7), BackgroundColor3 = theme.Element, Text = "", AutoButtonColor = false, ZIndex = 10, Parent = container })
+		local trackBtn = create("TextButton", { Position = UDim2.new(0, 6, 0, 25), Size = UDim2.new(1, -12, 0, 7), BackgroundColor3 = theme.Element, Text = "", AutoButtonColor = false, ZIndex = 10, Parent = container })
 		addCorner(trackBtn, 4)
 		lib:_bindTheme(trackBtn, "BackgroundColor3", "Element")
 
@@ -2679,7 +2679,7 @@ function NonxUI:_buildSectionAPI(itemsContainer, contextCategory, onSelectContex
 		lib:_bindTheme(titleLbl, "TextColor3", "SubText")
 		lib:_bindTheme(valLbl, "TextColor3", "Text")
 
-		local trackBtn = create("TextButton", { Position = UDim2.new(0, 0, 0, 25), Size = UDim2.new(1, 0, 0, 7), BackgroundColor3 = theme.Element, Text = "", AutoButtonColor = false, ZIndex = 10, Parent = container })
+		local trackBtn = create("TextButton", { Position = UDim2.new(0, 6, 0, 25), Size = UDim2.new(1, -12, 0, 7), BackgroundColor3 = theme.Element, Text = "", AutoButtonColor = false, ZIndex = 10, Parent = container })
 		addCorner(trackBtn, 4)
 		lib:_bindTheme(trackBtn, "BackgroundColor3", "Element")
 
@@ -3142,10 +3142,13 @@ function NonxUI:CreateTab(name, iconText, layoutOrder)
 			create("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14), PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }),
 		})
 
-		local leftCol = create("Frame", { Name = "Left", Size = UDim2.new(0.5, -7, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 8, Parent = page }, {
+		local cols = create("Frame", { Name = "Columns", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 8, Parent = page }, {
+			create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 14) }),
+		})
+		local leftCol = create("Frame", { Name = "Left", LayoutOrder = 1, Size = UDim2.new(0.5, -7, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 8, Parent = cols }, {
 			create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 12) }),
 		})
-		local rightCol = create("Frame", { Name = "Right", Position = UDim2.new(0.5, 7, 0, 0), Size = UDim2.new(0.5, -7, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 8, Parent = page }, {
+		local rightCol = create("Frame", { Name = "Right", LayoutOrder = 2, Size = UDim2.new(0.5, -7, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 8, Parent = cols }, {
 			create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 12) }),
 		})
 		return page, leftCol, rightCol
